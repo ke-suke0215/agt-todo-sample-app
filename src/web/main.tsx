@@ -1,4 +1,4 @@
-import { ListChecks, Sparkles, X } from 'lucide-react';
+import { ChevronDown, ListChecks, Sparkles, SunMoon, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { z } from 'zod';
@@ -44,6 +44,27 @@ function App() {
             </span>
             Todo
           </div>
+          <label className="theme-picker">
+            <SunMoon size={16} aria-hidden="true" />
+            <select
+              aria-label="表示テーマ"
+              defaultValue={document.documentElement.dataset.theme ?? 'system'}
+              onChange={(event) => {
+                const theme = event.currentTarget.value;
+                document.documentElement.dataset.theme = theme;
+                try {
+                  localStorage.setItem('todo-theme', theme);
+                } catch {
+                  // The selected theme still applies to the current page.
+                }
+              }}
+            >
+              <option value="system">システム</option>
+              <option value="light">ライト</option>
+              <option value="dark">ダーク</option>
+            </select>
+            <ChevronDown size={13} aria-hidden="true" />
+          </label>
         </div>
       </header>
       <main className="workspace">

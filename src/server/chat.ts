@@ -17,12 +17,14 @@ import type {
 } from '../contracts.ts';
 import { toolResultSchema } from '../contracts.ts';
 import { createDeleteApprovals } from './delete-approvals.ts';
+import type { configureLangfuse } from './langfuse.ts';
 import type { Store } from './store.ts';
 import { todoTools } from './todo-tools.ts';
 
 const jsonSchema = z.json();
 const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
 const titleLength = 40;
+const chatModel = 'gpt-6-luna';
 
 function messageText(item: Message) {
   return item.content
@@ -53,7 +55,11 @@ function readToolResult(output: unknown): ToolResult {
     : { ok: false, message: 'Todoの操作に失敗しました。' };
 }
 
-export function createChat(store: Store, client: OpenAI) {
+export function createChat(
+  store: Store,
+  client: OpenAI,
+  startTrace?: ReturnType<typeof configureLangfuse>,
+) {
   setSensitiveDataLoggingEnabled(false);
   setTracingDisabled(true);
   const runner = new Runner({
@@ -132,7 +138,7 @@ export function createChat(store: Store, client: OpenAI) {
     ): AsyncGenerator<ChatEvent> {
       const agent = new Agent({
         name: 'Todoアシスタント',
-        model: 'gpt-6-luna',
+        model: chatModel,
         instructions: `日本語で簡潔に答える。具体的なタイトルの作成依頼だけ create_todo を呼ぶ。不明なら質問する。
 詳細やステータスの指定がなければ null を渡す。複数の明確な作成依頼には1件ずつ対応する。
 特定のTodoを名前や詳細の文言で指定された場合や、更新・削除の対象を探す場合は search_todos を使う。検索語はタイトルや詳細に含まれそうな短いキーワードにする。
@@ -158,56 +164,71 @@ export function createChat(store: Store, client: OpenAI) {
         },
       });
 
-      const run = await runner.run(agent, input.text, {
-        conversationId,
-        stream: true,
-        signal,
-      });
-      for await (const event of run) {
-        if (
-          event.type === 'raw_model_stream_event' &&
-          event.data.type === 'model'
-        ) {
-          const raw = event.data.event as ResponseStreamEvent;
+      const trace = startTrace?.(chatModel, input.effort);
+      if (trace) {
+        agent.on('agent_tool_start', (_context, tool, { toolCall }) => {
+          if (toolCall.type === 'function_call')
+            trace.startTool(toolCall.callId, tool.name);
+        });
+      }
+      let ok = false;
+      try {
+        const run = await runner.run(agent, input.text, {
+          conversationId,
+          stream: true,
+          signal,
+        });
+        for await (const event of run) {
           if (
-            raw.type === 'response.output_text.delta' ||
-            raw.type === 'response.refusal.delta'
+            event.type === 'raw_model_stream_event' &&
+            event.data.type === 'model'
           ) {
-            yield { type: 'text', id: raw.item_id, delta: raw.delta };
-          } else if (raw.type === 'response.reasoning_summary_text.delta') {
-            yield { type: 'reasoning', id: raw.item_id, delta: raw.delta };
-          }
-        } else if (event.type === 'run_item_stream_event') {
-          const item = event.item;
-          if (
-            item.type === 'tool_call_item' &&
-            item.rawItem.type === 'function_call'
-          ) {
-            const call = item.rawItem;
-            yield {
-              type: 'tool_start',
-              id: call.callId,
-              name: call.name,
-              args: parseJson(call.arguments),
-            };
-          } else if (
-            item.type === 'tool_call_output_item' &&
-            item.rawItem.type === 'function_call_result'
-          ) {
-            const result = readToolResult(item.output);
-            yield {
-              type: 'tool_result',
-              id: item.rawItem.callId,
-              result,
-              approval:
-                result.ok && 'approvalId' in result
-                  ? approvals.inspect(conversationId, result.approvalId)
-                  : undefined,
-            };
+            const raw = event.data.event as ResponseStreamEvent;
+            trace?.modelEvent(raw);
+            if (
+              raw.type === 'response.output_text.delta' ||
+              raw.type === 'response.refusal.delta'
+            ) {
+              yield { type: 'text', id: raw.item_id, delta: raw.delta };
+            } else if (raw.type === 'response.reasoning_summary_text.delta') {
+              yield { type: 'reasoning', id: raw.item_id, delta: raw.delta };
+            }
+          } else if (event.type === 'run_item_stream_event') {
+            const item = event.item;
+            if (
+              item.type === 'tool_call_item' &&
+              item.rawItem.type === 'function_call'
+            ) {
+              const call = item.rawItem;
+              yield {
+                type: 'tool_start',
+                id: call.callId,
+                name: call.name,
+                args: parseJson(call.arguments),
+              };
+            } else if (
+              item.type === 'tool_call_output_item' &&
+              item.rawItem.type === 'function_call_result'
+            ) {
+              const result = readToolResult(item.output);
+              trace?.finishTool(item.rawItem.callId, result.ok);
+              yield {
+                type: 'tool_result',
+                id: item.rawItem.callId,
+                result,
+                approval:
+                  result.ok && 'approvalId' in result
+                    ? approvals.inspect(conversationId, result.approvalId)
+                    : undefined,
+              };
+            }
           }
         }
+        await run.completed;
+        ok = !run.cancelled;
+      } finally {
+        trace?.finish(ok);
       }
-      await run.completed;
     },
   };
 }

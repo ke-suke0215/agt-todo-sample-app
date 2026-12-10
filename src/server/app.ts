@@ -1,12 +1,14 @@
 import { Hono } from 'hono';
+import type OpenAI from 'openai';
 import { todoFields, todoInput } from '../contracts.ts';
 import type { Chat } from './chat.ts';
 import { chatRoutes } from './chat-routes.ts';
 import { readJson } from './http.ts';
 import { isLoopbackUrl } from './local.ts';
+import { mcpRoutes } from './mcp.ts';
 import type { Store } from './store.ts';
 
-export function createApp(store: Store, chat?: Chat) {
+export function createApp(store: Store, chat?: Chat, client?: OpenAI) {
   const app = new Hono();
   app.use('*', async (context, next) => {
     const origin = context.req.header('Origin');
@@ -54,5 +56,6 @@ export function createApp(store: Store, chat?: Chat) {
     return context.body(null, 204);
   });
   app.route('/api/chat', chatRoutes(store, chat));
+  app.route('/mcp', mcpRoutes(store, client));
   return app;
 }

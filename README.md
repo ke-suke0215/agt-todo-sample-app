@@ -21,6 +21,26 @@ npm run dev
 
 チャットで「本を読む系」などのテーマを指定すると、OpenAI Decisions APIで意味の近いTodoを探します。ステータスで絞った候補が100件以下の場合に、各候補のタイトルと詳細の先頭300文字を判定に使います。意味での検索ができない場合は、キーワードで検索します。
 
+## Langfuse でチャットをトレースする
+
+1. [Langfuse Cloud（日本リージョン）](https://jp.cloud.langfuse.com) でプロジェクトを作成し、**Settings → API Keys** からキーを発行します。
+2. `.env` に `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、`LANGFUSE_BASE_URL=https://jp.cloud.langfuse.com` を追加し、`npm run dev` を再起動します。別のリージョンやセルフホストを使う場合は、その URL を設定します。
+3. チャットで「未完了のTodoを教えて」と送り、Langfuse の **Tracing** で `todo.chat` を開きます。チャットの所要時間と成否、モデルのトークン数、実行されたツール名と成否を確認できます。
+
+チャット本文・返答・Todoの内容・ツールの引数や結果は Langfuse に送信しません。試用を止めるには `.env` の Langfuse キーを空欄にしてサーバーを再起動します。
+
+## CodexからTodoを操作する
+
+`npm run dev` で起動したら、ローカル実行のCodexで Streamable HTTP のMCPサーバーとして `http://127.0.0.1:3001/mcp` を登録します。デスクトップ版は **Settings → MCP servers → Add server**、CLIは次のコマンドを使います。
+
+```sh
+codex mcp add local-todo --url http://127.0.0.1:3001/mcp
+```
+
+Codexで「未完了の読書のTodoを探して」や「読書のTodoを完了にして」と頼めます。Web画面と同じSQLiteを使います。削除を頼むと確認用リンクが返るので、ブラウザで内容を確認して「削除する」を押します。候補が更新されていた場合は、最新の内容を確認してから削除できます。
+
+キーワード検索・取得・作成・更新・削除確認はAPIキーなしで使えます。`OPENAI_API_KEY` を設定すると、Decisions APIを使う意味検索ツールも利用できます。
+
 ## 確認
 
 ```sh

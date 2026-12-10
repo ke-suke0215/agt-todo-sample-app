@@ -1,15 +1,47 @@
 :root {
+  color-scheme: light dark;
   font-family: "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
-  background: #f7f7f2;
-  color: #222a24;
   font-synthesis: none;
-  --surface: #fff;
-  --muted: #58665c;
-  --border: #dde3db;
-  --green: #215b43;
-  --green-dark: #174632;
-  --pale: #edf4ee;
-  --danger: #a02e32;
+  --canvas: light-dark(#f5f5f5, #181818);
+  --surface: light-dark(#fff, #242424);
+  --surface-subtle: light-dark(#f6f6f6, #2b2b2b);
+  --field: light-dark(#fafafa, #1e1e1e);
+  --row-hover: light-dark(#f1f4f8, #2d2d2d);
+  --text: light-dark(#222, #ededed);
+  --text-secondary: light-dark(#444, #ccc);
+  --muted: light-dark(#595959, #b3b3b3);
+  --border: light-dark(#d9d9d9, #484848);
+  --divider: light-dark(#e8e8e8, #383838);
+  --accent: light-dark(#18599c, #8cc5ff);
+  --accent-strong: light-dark(#14477e, #b0d7ff);
+  --accent-subtle: light-dark(#e8f1fc, #223951);
+  --primary: light-dark(#155ca7, #1765b8);
+  --primary-hover: light-dark(#114a89, #1a6dc4);
+  --on-primary: #fff;
+  --focus: light-dark(#236cc1, #7abaff);
+  --pending-text: light-dark(#4e4e4e, #d0d0d0);
+  --pending-surface: light-dark(#eee, #383838);
+  --done-text: light-dark(#235942, #a7d9b6);
+  --done-surface: light-dark(#e6f3e9, #2b3b31);
+  --done-border: light-dark(#d4eadb, #44594c);
+  --progress-text: light-dark(#745515, #f1d392);
+  --progress-surface: light-dark(#fbf1d9, #493d26);
+  --progress-border: light-dark(#f3e9d2, #655332);
+  --notice-text: light-dark(#6c5523, #f1d392);
+  --notice-surface: light-dark(#f9f5e9, #3c3322);
+  --danger-text: light-dark(#a02e32, #ffafb0);
+  --danger-fill: light-dark(#a02e32, #ffafb0);
+  --on-danger: light-dark(#fff, #421518);
+  --panel-shadow: light-dark(#0000000a, #0003);
+  --floating-shadow: light-dark(#00000026, #0009);
+  background: var(--canvas);
+  color: var(--text);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -23,6 +55,11 @@ textarea,
 select {
   font: inherit;
 }
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
 button {
   cursor: pointer;
 }
@@ -35,7 +72,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 2px solid #2b7856;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 h1,
@@ -59,6 +96,7 @@ svg {
   margin: auto;
   display: flex;
   align-items: center;
+  justify-content: space-between;
 }
 .brand {
   display: flex;
@@ -74,9 +112,39 @@ svg {
   place-items: center;
   width: 38px;
   height: 38px;
-  background: var(--green);
-  color: white;
+  background: var(--primary);
+  color: var(--on-primary);
   border-radius: 11px;
+}
+.theme-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+}
+.theme-picker select {
+  appearance: none;
+  padding: 0 28px 0 34px;
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field);
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+}
+.theme-picker select:hover {
+  background: var(--surface-subtle);
+}
+.theme-picker svg {
+  position: absolute;
+  pointer-events: none;
+}
+.theme-picker svg:first-child {
+  left: 10px;
+}
+.theme-picker svg:last-child {
+  right: 9px;
 }
 .workspace {
   width: min(100% - 64px, 1344px);
@@ -116,21 +184,21 @@ svg {
 }
 .primary,
 .send-button {
-  color: white;
-  background: var(--green);
+  color: var(--on-primary);
+  background: var(--primary);
 }
 .primary:hover:not(:disabled),
 .send-button:hover:not(:disabled) {
-  background: var(--green-dark);
+  background: var(--primary-hover);
 }
 .secondary {
-  background: white;
-  color: #29352e;
+  background: var(--surface);
+  color: var(--text);
   border-color: var(--border);
 }
 .secondary:hover:not(:disabled),
 .icon-button:hover:not(:disabled) {
-  background: var(--pale);
+  background: var(--accent-subtle);
 }
 .summary-grid {
   display: grid;
@@ -159,7 +227,7 @@ svg {
 .summary strong {
   justify-self: end;
   font-size: 26px;
-  color: #23342a;
+  color: var(--text);
   line-height: 1;
   letter-spacing: -0.045em;
 }
@@ -169,8 +237,8 @@ svg {
   display: grid;
   place-items: center;
   border-radius: 9px;
-  background: var(--pale);
-  color: var(--green);
+  background: var(--accent-subtle);
+  color: var(--accent);
 }
 .list-card {
   overflow: hidden;
@@ -199,10 +267,10 @@ svg {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--muted);
-  background: #fafbf8;
+  background: var(--field);
 }
 .search:focus-within {
-  outline: 2px solid #2b7856;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .search input {
@@ -221,7 +289,7 @@ svg {
   display: flex;
   gap: 6px;
   padding: 0 20px 12px;
-  border-bottom: 1px solid #edf0ea;
+  border-bottom: 1px solid var(--divider);
   flex-wrap: wrap;
 }
 .filters button {
@@ -234,8 +302,8 @@ svg {
 }
 .filters button:hover,
 .filters button[aria-pressed="true"] {
-  background: var(--pale);
-  color: var(--green-dark);
+  background: var(--accent-subtle);
+  color: var(--accent-strong);
 }
 .filters button[aria-pressed="true"] {
   font-weight: 700;
@@ -247,7 +315,7 @@ svg {
   padding: 0;
 }
 .todo-list li + li {
-  border-top: 1px solid #edf0ea;
+  border-top: 1px solid var(--divider);
 }
 .todo-row {
   padding: 13px 20px;
@@ -258,13 +326,13 @@ svg {
   gap: 11px;
   min-height: 69px;
   width: 100%;
-  background: white;
+  background: var(--surface);
   border: 0;
   color: inherit;
 }
 .todo-row:hover,
 .todo-row:focus-visible {
-  background: #f4f8f4;
+  background: var(--row-hover);
 }
 .todo-row:focus-visible {
   outline-offset: -3px;
@@ -280,15 +348,15 @@ svg {
 }
 .todo-marker.done,
 .status-pill.done {
-  color: #235942;
-  background: #e6f3e9;
-  border-color: #d4eadb;
+  color: var(--done-text);
+  background: var(--done-surface);
+  border-color: var(--done-border);
 }
 .todo-marker.in_progress,
 .status-pill.in_progress {
-  color: #745515;
-  background: #fbf1d9;
-  border-color: #f3e9d2;
+  color: var(--progress-text);
+  background: var(--progress-surface);
+  border-color: var(--progress-border);
 }
 .todo-row-text {
   display: grid;
@@ -309,14 +377,14 @@ svg {
 .status-pill {
   padding: 4px 8px;
   border-radius: 6px;
-  color: #4c594f;
-  background: #eef0ed;
+  color: var(--pending-text);
+  background: var(--pending-surface);
   font-size: 11px;
   white-space: nowrap;
 }
 .todo-chevron {
   transform: rotate(-90deg);
-  color: #647369;
+  color: var(--muted);
 }
 .todo-empty,
 .chat-empty {
@@ -338,8 +406,8 @@ svg {
   width: 49px;
   height: 49px;
   border-radius: 13px;
-  background: var(--pale);
-  color: var(--green);
+  background: var(--accent-subtle);
+  color: var(--accent);
 }
 .todo-empty h3,
 .chat-empty h3 {
@@ -351,7 +419,7 @@ svg {
   align-items: center;
   background: none;
   border: 0;
-  color: var(--green);
+  color: var(--accent);
   font-size: 12px;
   padding: 6px;
 }
@@ -366,7 +434,7 @@ svg {
 }
 .list-error,
 .error {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .chat-panel {
@@ -376,7 +444,7 @@ svg {
   flex-direction: column;
   height: clamp(480px, calc(100dvh - 152px), 760px);
   min-width: 0;
-  box-shadow: 0 9px 26px #1d3f2a0a;
+  box-shadow: 0 9px 26px var(--panel-shadow);
   overflow: hidden;
 }
 .chat-header {
@@ -384,11 +452,11 @@ svg {
   gap: 10px;
   align-items: center;
   padding: 15px 14px;
-  border-bottom: 1px solid #e8ede7;
+  border-bottom: 1px solid var(--divider);
 }
 .chat-icon {
-  color: var(--green);
-  background: var(--pale);
+  color: var(--accent);
+  background: var(--accent-subtle);
 }
 .model-name {
   display: block;
@@ -408,14 +476,14 @@ svg {
   width: 34px;
   height: 34px;
   padding: 0;
-  color: #47584e;
+  color: var(--text-secondary);
   background: none;
   border: none;
   border-radius: 7px;
 }
 .history {
   padding: 10px 15px;
-  background: #f7faf6;
+  background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
   max-height: 185px;
   overflow: auto;
@@ -435,7 +503,7 @@ svg {
   width: 100%;
   text-align: left;
   padding: 8px;
-  color: var(--green-dark);
+  color: var(--accent-strong);
   border: 0;
   background: transparent;
   border-radius: 6px;
@@ -443,7 +511,7 @@ svg {
 }
 .history button:hover,
 .history button[aria-current="true"] {
-  background: var(--pale);
+  background: var(--accent-subtle);
 }
 .history svg {
   flex-shrink: 0;
@@ -481,13 +549,13 @@ svg {
   padding: 7px 9px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: #fafbf9;
-  color: var(--green-dark);
+  background: var(--field);
+  color: var(--accent-strong);
   font-size: 11px;
   text-align: left;
 }
 .suggestion:hover:not(:disabled) {
-  background: var(--pale);
+  background: var(--accent-subtle);
 }
 .messages {
   padding: 15px 14px;
@@ -504,7 +572,7 @@ svg {
 }
 .message.user {
   justify-self: end;
-  background: var(--pale);
+  background: var(--accent-subtle);
   border-radius: 12px 12px 3px 12px;
 }
 .message.assistant {
@@ -513,10 +581,10 @@ svg {
   border-radius: 12px 12px 12px 3px;
 }
 .tool-details {
-  background: #f7faf6;
-  border: 1px solid #e5ebe3;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  color: #415349;
+  color: var(--text-secondary);
   font-size: 12px;
 }
 .tool-details summary {
@@ -553,12 +621,12 @@ svg {
   margin: 4px 0 8px;
   padding: 8px;
   border-radius: 5px;
-  background: white;
+  background: var(--surface);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .tool-success {
-  color: var(--green);
+  color: var(--accent);
 }
 .activity,
 .chat-error,
@@ -583,7 +651,7 @@ svg {
   }
 }
 .chat-error {
-  color: var(--danger);
+  color: var(--danger-text);
   display: block;
 }
 .mobile-chat-toggle {
@@ -591,12 +659,12 @@ svg {
 }
 .composer {
   padding: 12px 13px;
-  border-top: 1px solid #e8ede7;
+  border-top: 1px solid var(--divider);
 }
 .key-notice {
   padding: 8px;
-  background: #f9f5e9;
-  color: #6c5523;
+  background: var(--notice-surface);
+  color: var(--notice-text);
   border-radius: 7px;
   margin-bottom: 9px;
 }
@@ -607,7 +675,7 @@ svg {
   padding: 7px 8px 6px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fcfdfa;
+  background: var(--field);
 }
 .composer textarea {
   border: 0;
@@ -633,11 +701,11 @@ svg {
   gap: 5px;
 }
 .effort select {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   padding: 3px;
   border-radius: 5px;
-  color: var(--green-dark);
+  color: var(--accent-strong);
 }
 .send-button {
   display: grid;
@@ -654,10 +722,11 @@ svg {
   padding: 0;
   border-radius: 15px;
   border: 1px solid var(--border);
+  background: var(--surface);
   color: inherit;
 }
 .editor::backdrop {
-  background: #18241cb2;
+  background: #000a;
 }
 .editor-header,
 .editor-footer {
@@ -682,7 +751,7 @@ svg {
   display: grid;
   gap: 6px;
   font-size: 13px;
-  color: #34483b;
+  color: var(--text-secondary);
   font-weight: 650;
 }
 .editor-fields input,
@@ -692,8 +761,8 @@ svg {
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  color: #222a24;
-  background: #fbfcfa;
+  color: var(--text);
+  background: var(--field);
   font-size: 14px;
   font-weight: 400;
 }
@@ -713,12 +782,12 @@ svg {
   font-size: 13px;
 }
 .danger-link {
-  color: var(--danger);
-  background: white;
+  color: var(--danger-text);
+  background: var(--surface);
 }
 .danger {
-  color: white;
-  background: var(--danger);
+  color: var(--on-danger);
+  background: var(--danger-fill);
 }
 
 @media (max-width: 1000px) {
@@ -755,7 +824,7 @@ svg {
     right: 15px;
     z-index: 3;
     display: inline-flex;
-    box-shadow: 0 4px 18px #1d3f2a25;
+    box-shadow: 0 4px 18px var(--floating-shadow);
   }
   .chat-panel {
     display: none;
@@ -766,7 +835,7 @@ svg {
   }
   .chat-panel.mobile-open {
     display: flex;
-    box-shadow: 0 12px 36px #1d3f2a28;
+    box-shadow: 0 12px 36px var(--floating-shadow);
   }
   .board-header {
     gap: 9px;

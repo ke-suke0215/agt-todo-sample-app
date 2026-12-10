@@ -8,10 +8,10 @@ import {
   todoInput,
   todoPatch,
   todoSchema,
-  todoSummarySchema,
 } from '../contracts.ts';
 import { searchByMeaning } from './meaning-search.ts';
 import type { Store } from './store.ts';
+import { searchTodos } from './todo-search.ts';
 
 const status = todoFields.shape.status;
 const missing: ToolResult = { ok: false, message: 'Todoが見つかりません。' };
@@ -50,33 +50,8 @@ export function todoTools(
         keyword: z.union([z.string(), z.array(z.string())]).nullable(),
         statuses: z.array(status).nullable(),
       }),
-      execute: (args): ToolResult => {
-        const terms = Array.isArray(args.keyword)
-          ? args.keyword
-          : [args.keyword ?? ''];
-        const keywords = terms
-          .map((term) => term.trim().toLowerCase())
-          .filter(Boolean);
-        if (keywords.some((keyword) => keyword.length > inputLimits.details))
-          return { ok: false, message: '検索キーワードが長すぎます。' };
-        const statuses = args.statuses;
-        const matches = store.listTodos().filter((todo) => {
-          if (statuses?.length && !statuses.includes(todo.status)) return false;
-          if (!keywords.length) return true;
-          const title = todo.title.toLowerCase();
-          const details = todo.details.toLowerCase();
-          return keywords.some(
-            (keyword) => title.includes(keyword) || details.includes(keyword),
-          );
-        });
-        return {
-          ok: true,
-          matches: matches
-            .slice(0, 20)
-            .map((todo) => todoSummarySchema.parse(todo)),
-          total: matches.length,
-        };
-      },
+      execute: ({ keyword, statuses }) =>
+        searchTodos(store.listTodos(), keyword, statuses),
     }),
     tool({
       name: 'search_todos_by_meaning',
